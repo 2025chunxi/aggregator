@@ -1,0 +1,30 @@
+name: Publish
+
+# 把聚合好的订阅从 Gist 抄一份进仓库的 out/ 目录，
+# 这样也能用 jsDelivr 的免费 CDN 地址订阅（国内手机不挂代理也能拉）。
+on:
+  schedule:
+    - cron: "25 03 * * *"
+    - cron: "25 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 拉取最新订阅并提交到仓库
+        run: |
+          curl -sL -o /tmp/free.yaml "https://gist.githubusercontent.com/2025chunxi/f0f05d2e378055c642916aec4252fad4/raw/clash.yaml"
+          echo "下载字节数: $(wc -c < /tmp/free.yaml)"
+          if [ ! -s /tmp/free.yaml ]; then echo "下载为空，跳过"; exit 0; fi
+          mkdir -p out
+          cp /tmp/free.yaml out/free-clash.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out/free-clash.yaml
+          git commit -m "自动更新：免费优选订阅" || echo "没有变化"
+          git push
